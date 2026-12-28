@@ -7,8 +7,8 @@
 </ActionBar>
 <!-- Not a ListView, as that recycles its rows and every item needs to keep its own selection -->
 <ScrollView *ngIf="hasCatalogs">
-    <StackLayout orientation="vertical">
-        <ns-play-item class="play-item" #playItem *ngFor="let catalog of catalogs" [cardDefinitionId]="catalog.cardDefinitionId" [deckId]="deckId"></ns-play-item>
+    <StackLayout class="item-list" orientation="vertical">
+        <ns-play-item #playItem *ngFor="let catalog of catalogs" [cardDefinitionId]="catalog.cardDefinitionId" [deckId]="deckId"></ns-play-item>
     </StackLayout>
 </ScrollView>
 <StackLayout class="empty-list-layout" orientation="vertical" *ngIf="!hasCatalogs">

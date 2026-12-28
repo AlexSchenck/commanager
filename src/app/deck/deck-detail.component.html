@@ -1,22 +1,23 @@
 <ActionBar class="action-bar" title="{{title}}"></ActionBar>
-<StackLayout orientation="vertical">
-    <StackLayout class="text-field-layout" orientation="vertical">
+<!-- The list takes whatever height is left, so the buttons below it always fit on screen -->
+<GridLayout rows="auto, auto, auto, auto, *, auto">
+    <StackLayout row="0" class="text-field-layout" orientation="vertical">
         <TextField #nameTextField class="h3 input" hint="Name*" [text]="deck?.name" maxLength="64" (textChange)="setSubmitEnabled($event)"></TextField>
         <TextField #commanderTextField class="h3 input" hint="Commander" [text]="deck?.commander" maxLength="64"></TextField>
     </StackLayout>
-    <Label class="h3 color-label" text="Color Identity:"></Label>
-    <StackLayout class="checkbox-layout" orientation="horizontal">
+    <Label row="1" class="h3 color-label" text="Color Identity:"></Label>
+    <StackLayout row="2" class="checkbox-layout" orientation="horizontal">
         <CheckBox id={{color.White}} #colorCheckbox class="color-checkbox" text="W" [checked]="hasColor(color.White)"></CheckBox>
         <CheckBox id={{color.Blue}} #colorCheckbox class="color-checkbox" text="U" [checked]="hasColor(color.Blue)"></CheckBox>
         <CheckBox id={{color.Black}} #colorCheckbox class="color-checkbox" text="B" [checked]="hasColor(color.Black)"></CheckBox>
         <CheckBox id={{color.Red}} #colorCheckbox class="color-checkbox" text="R" [checked]="hasColor(color.Red)"></CheckBox>
         <CheckBox id={{color.Green}} #colorCheckbox class="color-checkbox" text="G" [checked]="hasColor(color.Green)"></CheckBox>
     </StackLayout>
-    <StackLayout class="list-header-layout" orientation="horizontal">
-        <Label class="h3 card-label" text="Shared Cards:" verticalAlignment="center"></Label>
-        <Button class="-outline list-header-button" text="Add" verticalAlignment="center" (tap)="openCardDialog()"></Button>
-    </StackLayout>
-    <ListView class="card-list" [items]="cards">
+    <GridLayout row="3" columns="*, auto">
+        <Label col="0" class="h3 card-label" text="Shared Cards:" verticalAlignment="center"></Label>
+        <Button col="1" class="-outline" text="Add" verticalAlignment="center" (tap)="openCardDialog()"></Button>
+    </GridLayout>
+    <ListView row="4" [items]="cards">
         <ng-template let-card="item">
             <StackLayout orientation="horizontal">
                 <Label class="list-item-label" [text]="card.name"></Label>
@@ -24,9 +25,9 @@
             </StackLayout>
         </ng-template>
     </ListView>
-    <StackLayout orientation="horizontal" horizontalAlignment="right">
+    <StackLayout row="5" orientation="horizontal" horizontalAlignment="right">
         <Button class="-outline" text="Delete" (tap)="close(deckDetailResult.Delete)" [isEnabled]="isDeleteEnabled"></Button>
         <Button class="-outline" text="Cancel" (tap)="close(deckDetailResult.Cancel)"></Button>
         <Button class="-primary" text="Submit" (tap)="close(deckDetailResult.Submit)" [isEnabled]="isSubmitEnabled"></Button>
     </StackLayout>
-</StackLayout>
+</GridLayout>

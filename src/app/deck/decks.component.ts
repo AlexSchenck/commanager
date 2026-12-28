@@ -42,14 +42,11 @@ export class DecksComponent extends SubscriptionComponent implements AfterViewIn
 
     public toColorString(colorIdentity: number): string {
         if (!colorIdentity) return 'Colorless';
-        let result = '';
 
-        for (const color in Color) {
-            const hasColor = colorIdentity & +color;
-            if (!!hasColor) result += (ColorSymbol[+color]).toString();
-        }
-
-        return result;
+        return [Color.White, Color.Blue, Color.Black, Color.Red, Color.Green]
+            .filter(color => !!(colorIdentity & color))
+            .map(color => ColorSymbol[color])
+            .join('');
     }
 
     public toggleDrawer(): void {

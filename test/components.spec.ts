@@ -7,6 +7,7 @@ import { DataTranslatorService } from '../src/app/data/data-translator.service';
 import { DataService } from '../src/app/data/data.service';
 import { DeckDetailResult } from '../src/app/deck/deck-detail-result.enum';
 import { DeckDetailComponent } from '../src/app/deck/deck-detail.component';
+import { DecksComponent } from '../src/app/deck/decks.component';
 import { PlayConfirmComponent } from '../src/app/play/play-confirm.component';
 import { PlayItemComponent } from '../src/app/play/play-item.component';
 import { PlayComponent } from '../src/app/play/play.component';
@@ -82,6 +83,11 @@ describe('Components', () => {
             component.setSubmitEnabled({ value: '  ' });
             expect(component.isSubmitEnabled).toBe(false);
         });
+    });
+
+    it('shows a color identity in WUBRG order', () => {
+        const component = new DecksComponent(null, data);
+        expect([null, 0, 3, 20, 31].map(colors => component.toColorString(colors))).toEqual(['Colorless', 'Colorless', 'WU', 'BG', 'WUBRG']);
     });
 
     describe('CardDialogComponent', () => {

@@ -7,7 +7,7 @@
 </ActionBar>
 <!-- Not a ListView, as that recycles its rows and each item only loads its deck once -->
 <ScrollView>
-    <StackLayout orientation="vertical">
-        <ns-play-confirm-item class="play-confirm-item" *ngFor="let update of updates" [deckId]="update.deckId" [cardNames]="update.cardNames"></ns-play-confirm-item>
+    <StackLayout class="item-list" orientation="vertical">
+        <ns-play-confirm-item *ngFor="let update of updates" [deckId]="update.deckId" [cardNames]="update.cardNames"></ns-play-confirm-item>
     </StackLayout>
 </ScrollView>

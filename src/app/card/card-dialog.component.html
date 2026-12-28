@@ -1,5 +1,8 @@
 <StackLayout orientation="vertical">
-    <RadAutoCompleteTextView class="cardInput" #cardAutoComplete [items]="cardDefinitionTokens" completionMode="Contains" suggestMode="Suggest" (textChanged)="setSubmitEnabled($event)" (loaded)="onAutoCompleteLoaded()" hint="Card Name*"></RadAutoCompleteTextView>
+    <RadAutoCompleteTextView class="cardInput" #cardAutoComplete [items]="cardDefinitionTokens" completionMode="Contains" suggestMode="Suggest" (textChanged)="setSubmitEnabled($event)" (loaded)="onAutoCompleteLoaded()" hint="Card Name*">
+        <!-- Kept short enough that suggestions (or the lack of them) never cover the buttons below -->
+        <SuggestionView tkAutoCompleteSuggestionView suggestionViewHeight="180"></SuggestionView>
+    </RadAutoCompleteTextView>
     <StackLayout class="deckLayout" orientation="horizontal">
         <Label class="deckLabel" text="Currently In:"></Label>
         <ListPicker #deckListPicker class="deckPicker" [items]="deckItems" [selectedIndex]="selectedDeckIndex"></ListPicker>
