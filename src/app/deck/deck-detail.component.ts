@@ -3,8 +3,8 @@ import { ActivatedRoute } from '@angular/router';
 import { CheckBox } from '@nstudio/nativescript-checkbox';
 import { ModalDialogOptions, ModalDialogService } from 'nativescript-angular/modal-dialog';
 import { RouterExtensions } from 'nativescript-angular/router';
-import { from, of } from 'rxjs';
-import { concatMap, map } from 'rxjs/operators';
+import { from, Observable } from 'rxjs';
+import { concatMap, filter } from 'rxjs/operators';
 import { ObservableArray } from 'tns-core-modules/data/observable-array/observable-array';
 import { confirm } from 'tns-core-modules/ui/dialogs';
 import { TextField } from 'tns-core-modules/ui/text-field/text-field';
@@ -12,7 +12,6 @@ import { TextField } from 'tns-core-modules/ui/text-field/text-field';
 import { ICardDefinition } from '../card/card-definition.interface';
 import { CardDialogComponent } from '../card/card-dialog.component';
 import { CardDialogResult } from '../card/card-dialog-result.enum';
-import { ICatalog } from '../catalog/catalog.interface';
 import { SubscriptionComponent } from '../common/subscriptions/subscription.component';
 import { DataService } from '../data/data.service';
 import { Color } from './color.enum';
@@ -27,7 +26,6 @@ import { IDeck } from './deck.interface';
 })
 export class DeckDetailComponent extends SubscriptionComponent implements OnDestroy {
     public cards: ObservableArray<ICardDefinition>;
-    public catalogs: ObservableArray<ICatalog>;
     public deck: IDeck;
     public isDeleteEnabled: boolean;
     public isSubmitEnabled: boolean;
@@ -38,8 +36,10 @@ export class DeckDetailComponent extends SubscriptionComponent implements OnDest
 
     @ViewChild('nameTextField', { static: false }) public nameTextField: ElementRef<TextField>;
     @ViewChild('commanderTextField', { static: false }) public commanderTextField: ElementRef<TextField>;
-    @ViewChildren('catalogCheckbox') public catalogCheckboxes: QueryList<ElementRef<CheckBox>>;
     @ViewChildren('colorCheckbox') public colorCheckboxes: QueryList<ElementRef<CheckBox>>;
+
+    // Kept here rather than read from the checkboxes, as the list only has checkboxes for the cards currently on screen
+    private _selectedCardDefinitionIds: Set<number>;
 
     constructor(
         private _dataService: DataService,
@@ -53,6 +53,7 @@ export class DeckDetailComponent extends SubscriptionComponent implements OnDest
         this.isDeleteEnabled = false;
         this.isSubmitEnabled = false;
         this.title = 'New Deck';
+        this._selectedCardDefinitionIds = new Set<number>();
 
         this.populateCards();
 
@@ -67,16 +68,20 @@ export class DeckDetailComponent extends SubscriptionComponent implements OnDest
             this.title = this.deck.name;
         }));
         this.subscriptions.push(this._dataService.getCatalogsForDeck(id).subscribe(catalogs => {
-            this.catalogs = new ObservableArray(catalogs);
+            catalogs.forEach(catalog => this._selectedCardDefinitionIds.add(catalog.cardDefinitionId));
         }));
     }
 
     public setSubmitEnabled(eventArgs: any): void {
-        this.isSubmitEnabled = !!eventArgs.value;
+        this.isSubmitEnabled = !!eventArgs.value && !!eventArgs.value.trim();
     }
 
     public hasCatalog(cardDefinitionId: number): boolean {
-        return this.catalogs ? !!(this.catalogs.some(catalog => catalog.cardDefinitionId === cardDefinitionId)) : false;
+        return this._selectedCardDefinitionIds.has(cardDefinitionId);
+    }
+
+    public setCatalog(cardDefinitionId: number, isSelected: boolean): void {
+        this._selectedCardDefinitionIds[isSelected ? 'add' : 'delete'](cardDefinitionId);
     }
 
     public hasColor(color: Color): boolean {
@@ -84,7 +89,7 @@ export class DeckDetailComponent extends SubscriptionComponent implements OnDest
     }
 
     public close(result: DeckDetailResult): void {
-        let resultObs = of(null);
+        let resultObs: Observable<any>;
 
         switch (result) {
             case DeckDetailResult.Submit:
@@ -100,19 +105,11 @@ export class DeckDetailComponent extends SubscriptionComponent implements OnDest
 
                 resultObs = this._dataService.saveDeck({
                     id: this.deck ? this.deck.id : null,
-                    name: this.nameTextField.nativeElement.text,
+                    name: this.nameTextField.nativeElement.text.trim(),
                     commander: this.commanderTextField.nativeElement.text,
                     colorIdentity
                 }).pipe(
-                    concatMap(deck => {
-                        const cardDefinitionIds: number[] = [];
-                        this.catalogCheckboxes.forEach(checkboxRef => {
-                            // If checked, add this card definition to the deck's catalog
-                            const checkbox = checkboxRef.nativeElement;
-                            if (checkbox.checked) cardDefinitionIds.push(+checkbox.id);
-                        });
-                        return this._dataService.saveCatalogs(deck.id, cardDefinitionIds);
-                    })
+                    concatMap(deck => this._dataService.saveCatalogs(deck.id, Array.from(this._selectedCardDefinitionIds)))
                 );
                 break;
             case DeckDetailResult.Delete:
@@ -124,9 +121,12 @@ export class DeckDetailComponent extends SubscriptionComponent implements OnDest
                 };
 
                 resultObs = from(confirm(confirmOptions)).pipe(
-                    map(confirm => confirm ? this._dataService.deleteDeck(this.deck.id) : null)
+                    filter(isConfirmed => isConfirmed), // Stay on this page if the user backs out
+                    concatMap(_ => this._dataService.deleteDeck(this.deck.id))
                 );
                 break;
+            default:
+                return this.navigateToDeckPage();
         }
 
         this.subscriptions.push(resultObs.subscribe(_ => this.navigateToDeckPage()));
@@ -151,6 +151,6 @@ export class DeckDetailComponent extends SubscriptionComponent implements OnDest
     }
 
     private navigateToDeckPage(): void {
-        this._routerExtensions.navigateByUrl('decks');
+        this._routerExtensions.navigateByUrl('decks', { clearHistory: true });
     }
 }

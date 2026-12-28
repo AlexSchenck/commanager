@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { ModalDialogParams } from 'nativescript-angular/modal-dialog';
 import { TokenModel } from 'nativescript-ui-autocomplete';
 import { RadAutoCompleteTextViewComponent } from 'nativescript-ui-autocomplete/angular';
@@ -20,11 +20,12 @@ import { ICardInstanceDetail } from './card-instance-detail.interface';
     styleUrls: ['./card-dialog.component.css'],
     templateUrl: './card-dialog.component.html'
 })
-export class CardDialogComponent extends SubscriptionComponent implements AfterViewInit, OnDestroy {
+export class CardDialogComponent extends SubscriptionComponent implements OnDestroy {
     public cardDefinitionTokens: ObservableArray<TokenModel>;
     public cardInstance: ICardInstanceDetail;
     public deckItems: IListPickerItem[];
     public isSubmitEnabled: boolean;
+    public selectedDeckIndex: number;
 
     public get cardDialogResult() { return CardDialogResult; }
 
@@ -44,6 +45,7 @@ export class CardDialogComponent extends SubscriptionComponent implements AfterV
         this.cardInstance = this._params.context.card;
         this.cardDefinitionTokens = new ObservableArray<TokenModel>();
         this.isSubmitEnabled = false;
+        this.selectedDeckIndex = 0;
         this._isOnlyInstanceOfDefinition = !!this._params.context.isOnlyInstanceOfDefinition;
 
         this.subscriptions.push(this._dataService.getAllCardDefinitions().subscribe(cards => {
@@ -53,12 +55,10 @@ export class CardDialogComponent extends SubscriptionComponent implements AfterV
         this.subscriptions.push(this._dataService.getAllDecks().subscribe(decks => {
             this._decks = decks;
             this.deckItems = [{ id: null, toString: () => ' ' }].concat(this._decks.map(deck => ({ id: deck.id, toString: () => deck.name })));
-            this.setListPickerIndex();
-        }));
-    }
 
-    public ngAfterViewInit(): void {
-        this.setListPickerIndex();
+            const currentDeckId = this.cardInstance ? this.cardInstance.currentDeckId : null;
+            if (currentDeckId) this.selectedDeckIndex = Math.max(0, this.deckItems.findIndex(deckItem => deckItem.id === currentDeckId));
+        }));
     }
 
     public onAutoCompleteLoaded(): void {
@@ -66,7 +66,7 @@ export class CardDialogComponent extends SubscriptionComponent implements AfterV
     }
 
     public setSubmitEnabled(eventArgs: any): void {
-        this.isSubmitEnabled = !!eventArgs.text;
+        this.isSubmitEnabled = !!eventArgs.text && !!eventArgs.text.trim();
     }
 
     public close(result: CardDialogResult): void {
@@ -75,23 +75,28 @@ export class CardDialogComponent extends SubscriptionComponent implements AfterV
         }
 
         // Get the card definition object from the name given in the control (case-insensitive), if any
-        const cardName = this.cardAutoComplete.autoCompleteTextView.text;
+        const cardName = this.cardAutoComplete.autoCompleteTextView.text.trim();
         const cardNameForCompare = cardName.toLowerCase();
         const existingCardDefinition = this._cardDefinitions.find(card => card.name.toLowerCase() === cardNameForCompare);
 
+        // If this is the last instance of its definition, a name change applies to that definition
+        const ownCardDefinitionId = this._isOnlyInstanceOfDefinition && this.cardInstance ? this.cardInstance.cardDefinitionId : null;
+
+        // Finding our own definition only means the casing may have changed, which should still be saved
+        const useExistingCardDefinition = !!existingCardDefinition && existingCardDefinition.id !== ownCardDefinitionId;
+
         // Get the deck object from the item selected in the control, if any
         const listPicker = this.deckListPicker.nativeElement;
-        const deckItem = listPicker.selectedIndex !== 0 ? this.deckItems[listPicker.selectedIndex] : null;
+        const deckItem = listPicker.selectedIndex > 0 ? this.deckItems[listPicker.selectedIndex] : null;
         const deck = deckItem ? this._decks.find(deck => deck.id === deckItem.id) : null;
 
-        // If this instance name is being changed, and is the last instance of its definition, update the definition name
         const cardDefinition: ICardDefinition = {
-            id: this._isOnlyInstanceOfDefinition && this.cardInstance ? this.cardInstance.cardDefinitionId : null,
+            id: ownCardDefinitionId,
             name: cardName
         };
 
         // Save the card definition, then the card instance using that definition, then close the dialog
-        const cardDefinitionSaveObs = existingCardDefinition ? of(existingCardDefinition) : this._dataService.saveCardDefinition(cardDefinition);
+        const cardDefinitionSaveObs = useExistingCardDefinition ? of(existingCardDefinition) : this._dataService.saveCardDefinition(cardDefinition);
         this.subscriptions.push(cardDefinitionSaveObs.pipe(
             concatMap(cardDefinition =>
                 this._dataService.saveCardInstance({
@@ -99,13 +104,9 @@ export class CardDialogComponent extends SubscriptionComponent implements AfterV
                     cardDefinitionId: cardDefinition.id,
                     currentDeckId: deck ? deck.id : null
                 })
-            )
+            ),
+            // Switching the last instance to another definition leaves its old one unused, so clean it up
+            concatMap(_ => useExistingCardDefinition && ownCardDefinitionId ? this._dataService.deleteCardDefinition(ownCardDefinitionId) : of(null))
         ).subscribe(_ => this._params.closeCallback(result)));
-    }
-
-    private setListPickerIndex(): void {
-        if (this.cardInstance && this.cardInstance.currentDeckId && this.deckListPicker) {
-            this.deckListPicker.nativeElement.selectedIndex = this.deckItems.findIndex(deckItem => this.cardInstance.currentDeckId === deckItem.id);
-        }
     }
 }

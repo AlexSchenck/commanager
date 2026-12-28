@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { from, Observable, of } from 'rxjs';
-import { concatMap, map } from 'rxjs/operators';
+import { concatMap, last, map, shareReplay } from 'rxjs/operators';
 
 import { IDatabaseJoin } from './database-join.interface';
 import { DatabaseTable } from './database-table.enum';
@@ -14,28 +14,33 @@ const Sqlite = require('nativescript-sqlite');
 export class DatabaseService {
     private _connection: Observable<any>;
 
-    // For use when making SQL statements. Default to _initialize if _connection is undefined/closed
+    // For use when making SQL statements. Opens the database if _connection is undefined/closed.
+    // Only emits once the schema is ready, so statements can never run ahead of table creation
     private get _database(): Observable<any> { return this._connection || this.initialize(); }
 
     public initialize(): Observable<any> {
-        this._connection = from(new Sqlite('Commanager'));
+        if (this._connection) return this._connection;
 
-        // Pass back an Observable with all of the table creation attached
-        return this._connection.pipe(
+        this._connection = from(new Sqlite('Commanager')).pipe(
             concatMap(db => this.createDeckTable(db)),
             concatMap(db => this.createCardDefinitionTable(db)),
             concatMap(db => this.createCardInstanceTable(db)),
-            concatMap(db => this.createCatalogTable(db))
+            concatMap(db => this.createCatalogTable(db)),
+            concatMap(db => this.removeDanglingReferences(db)),
+            concatMap(db => this.enableForeignKeys(db)),
+            shareReplay(1)
         );
+
+        return this._connection;
     }
 
     public close(): Observable<any> {
-        // Get connection, close it, then remove our connection definition. If no connection just return null
-        return !this._connection ? null : this._connection.pipe(
-            map(connection =>
-                from(connection.close()).pipe(map(this._connection = null))
-            )
-        );
+        if (!this._connection) return of(null);
+
+        // Remove our connection definition so the next statement reopens the database, then close it
+        const connection = this._connection;
+        this._connection = null;
+        return connection.pipe(concatMap(db => from(db.close())));
     }
 
     public select(table: DatabaseTable, joins?: IDatabaseJoin[]): Observable<any[]> {
@@ -56,7 +61,8 @@ export class DatabaseService {
 
     public query(table: DatabaseTable, conditions: IDatabaseWhereCondition[], joins?: IDatabaseJoin[]): Observable<any[]> {
         if (!table) return of(null);
-        if (!conditions) return this.select(table);
+        if (!conditions) return this.select(table, joins);
+        if (conditions.length === 0) return of([]); // Nothing can match an empty list of conditions
 
         return this._database.pipe(
             map(db => {
@@ -120,6 +126,7 @@ export class DatabaseService {
 
     public delete(table: DatabaseTable, conditions: IDatabaseWhereCondition[]): Observable<number> {
         if (!table) return of(null);
+        if (conditions && conditions.length === 0) return of(0);
 
         let sql = `DELETE FROM ${table.toString()}`;
         if (conditions) {
@@ -175,6 +182,26 @@ export class DatabaseService {
             FOREIGN KEY (DeckId) REFERENCES Deck(Id) ON DELETE CASCADE
         )`;
         return from(db.execSQL(sql)).pipe(map(() => db));
+    }
+
+    private removeDanglingReferences(db: any): Observable<any> {
+        // Foreign keys were not enforced in earlier versions, so existing databases may reference deleted records
+        const statements = [
+            `DELETE FROM Catalog
+                WHERE CardDefinitionId NOT IN (SELECT Id FROM CardDefinition) OR DeckId NOT IN (SELECT Id FROM Deck)`,
+            'DELETE FROM CardInstance WHERE CardDefinitionId NOT IN (SELECT Id FROM CardDefinition)',
+            'UPDATE CardInstance SET CurrentDeckId = NULL WHERE CurrentDeckId NOT IN (SELECT Id FROM Deck)'
+        ];
+        return from(statements).pipe(
+            concatMap(sql => from(db.execSQL(sql))),
+            last(),
+            map(() => db)
+        );
+    }
+
+    private enableForeignKeys(db: any): Observable<any> {
+        // SQLite ignores foreign keys (and their ON DELETE actions) unless enabled on each connection
+        return from(db.execSQL('PRAGMA foreign_keys = ON')).pipe(map(() => db));
     }
 
     private toJoinSql(joins: IDatabaseJoin[]): string {

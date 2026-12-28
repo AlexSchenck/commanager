@@ -2,7 +2,7 @@
     <RadAutoCompleteTextView class="cardInput" #cardAutoComplete [items]="cardDefinitionTokens" completionMode="Contains" suggestMode="Suggest" (textChanged)="setSubmitEnabled($event)" (loaded)="onAutoCompleteLoaded()" hint="Card Name*"></RadAutoCompleteTextView>
     <StackLayout class="deckLayout" orientation="horizontal">
         <Label class="deckLabel" text="Currently In:"></Label>
-        <ListPicker #deckListPicker class="deckPicker" [items]="deckItems"></ListPicker>
+        <ListPicker #deckListPicker class="deckPicker" [items]="deckItems" [selectedIndex]="selectedDeckIndex"></ListPicker>
     </StackLayout>
     <StackLayout class="buttonLayout" orientation="horizontal" horizontalAlignment="right">
         <Button class="-outline" text="Cancel" (tap)="close(cardDialogResult.Cancel)"></Button>

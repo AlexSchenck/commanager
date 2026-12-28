@@ -33,7 +33,7 @@ export class CardsComponent extends SubscriptionComponent implements OnDestroy {
         this.populateCards();
     }
 
-    public openDialog(card: ICardInstanceDetail): void {
+    public openDialog(card?: ICardInstanceDetail): void {
         // Selected instance is last representation of its definition, send this info to the card dialog
         const isOnlyInstanceOfDefinition = card ? !this._cardInstanceDetails.some(detail => card.id !== detail.id && card.cardDefinitionId === detail.cardDefinitionId) : false;
 

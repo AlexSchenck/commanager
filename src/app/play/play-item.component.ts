@@ -19,7 +19,13 @@ export class PlayItemComponent extends SubscriptionComponent implements OnInit, 
     @Input() public deckId: number;
     public deckItems: IListPickerItem[];
     public hideListPicker: boolean;
-    public get selectedCardInstanceId(): number { return this.hideListPicker ? null : this.deckItems[this.deckListPicker.nativeElement.selectedIndex].id; }
+    public isInDeck: boolean;
+    public get selectedCardInstanceId(): number {
+        if (this.hideListPicker || !this.deckItems || !this.deckListPicker) return null;
+
+        const deckItem = this.deckItems[this.deckListPicker.nativeElement.selectedIndex];
+        return deckItem ? deckItem.id : null;
+    }
 
     @ViewChild('deckListPicker', { static: false }) public deckListPicker: ElementRef<ListPicker>;
 
@@ -32,6 +38,7 @@ export class PlayItemComponent extends SubscriptionComponent implements OnInit, 
 
         this.cardInstanceDetails = [];
         this.hideListPicker = false;
+        this.isInDeck = false;
     }
 
     public ngOnInit(): void {
@@ -44,14 +51,20 @@ export class PlayItemComponent extends SubscriptionComponent implements OnInit, 
 
             if (this.cardInstanceDetails.some(instanceDetail => instanceDetail.currentDeckId === this.deckId)) {
                 // An instance of this card definition is already in this deck, no need to show this
+                this.isInDeck = true;
                 this.hideListPicker = true;
                 return;
             }
 
-            // Get distinct deck names for these instances, then sort, putting "Collection" first
+            if (this.cardInstanceDetails.length === 0) {
+                this.hideListPicker = true;
+                return;
+            }
+
+            // Get one instance per location, as copies in the same place are interchangeable, then sort, putting "Collection" first
             this.deckItems = this.cardInstanceDetails
+                .filter((value, index, array) => array.findIndex(other => (other.currentDeckId || 0) === (value.currentDeckId || 0)) === index)
                 .map(instanceDetail => ({ id: instanceDetail.id, toString: () => instanceDetail.currentDeckName || this.DEFAULT_DECK_NAME }))
-                .filter((value: IListPickerItem, index: number, array: IListPickerItem[]) => array.indexOf(value) === index)
                 .sort((a, b) => this.sortInstances(a.toString(), b.toString()));
         }));
     }

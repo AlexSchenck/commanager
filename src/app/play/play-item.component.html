@@ -2,5 +2,5 @@
     <Label class="h2" [text]="cardDefinition?.name"></Label>
     <Label text="From:" *ngIf="!hideListPicker"></Label>
     <ListPicker #deckListPicker [items]="deckItems" *ngIf="!hideListPicker"></ListPicker>
-    <Label text="Already in deck" *ngIf="hideListPicker"></Label>
+    <Label [text]="isInDeck ? 'Already in deck' : 'No copies available'" *ngIf="hideListPicker"></Label>
 </StackLayout>
