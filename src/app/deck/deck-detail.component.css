@@ -4,10 +4,6 @@
     margin-top: 2%;
 }
 
-.card-list {
-    height: 50%;
-}
-
 .checkbox-layout {
     margin-left: 5%;
 }
@@ -18,14 +14,6 @@
 
 .color-checkbox {
     width: 18%;
-}
-
-.list-header-button {
-    margin-left: 40%;
-}
-
-.list-header-layout {
-    width: 100%;
 }
 
 .list-item-label {

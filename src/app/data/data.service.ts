@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { concat, Observable, of } from 'rxjs';
-import { concatMap, map, tap } from 'rxjs/operators';
+import { from, Observable, of } from 'rxjs';
+import { concatMap, map, tap, toArray } from 'rxjs/operators';
 
 import { ICardDefinition } from '../card/card-definition.interface';
 import { ICardInstance } from '../card/card-instance.interface';
@@ -147,19 +147,15 @@ export class DataService {
         );
     }
 
-    public saveCardInstances(cardInstances: ICardInstance[]): Observable<number> {
+    public saveCardInstances(cardInstances: ICardInstance[]): Observable<ICardInstance[]> {
         if (!cardInstances) return of(null);
 
-        // Delete instances passed in, then save all of them with new deckId
-        let resultObs = this.deleteCardInstances(cardInstances.map(cardInstance => cardInstance.id));
-
-        if (cardInstances.length > 0) {
-            resultObs = resultObs.pipe(
-                concatMap(_ => this.saveMany(DatabaseTable.CardInstance, ...this._dataTranslatorService.toDatabaseColumnsAndManyValues(cardInstances)))
-            );
-        }
-
-        return resultObs;
+        // Save one after another, emitting once when all are done. Updating in place (rather than deleting and
+        // reinserting) means an interruption can never lose cards
+        return from(cardInstances).pipe(
+            concatMap(cardInstance => this.saveCardInstance(cardInstance)),
+            toArray()
+        );
     }
 
     public saveCatalogs(deckId: number, cardDefinitionIds: number[]): Observable<number> {
@@ -193,10 +189,6 @@ export class DataService {
 
     public deleteCardInstance(id: number): Observable<number> {
         return this._databaseService.delete(DatabaseTable.CardInstance, [{ column: 'id', value: id }]);
-    }
-
-    public deleteCardInstances(ids: number[]): Observable<number> {
-        return this._databaseService.delete(DatabaseTable.CardInstance, ids.map(id => ({ column: 'id', value: id })));
     }
 
     public deleteCatalogs(deckId: number): Observable<number> {

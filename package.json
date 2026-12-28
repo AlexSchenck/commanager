@@ -8,9 +8,13 @@
       "version": "6.1.0"
     }
   },
-  "description": "NativeScript Application",
-  "license": "SEE LICENSE IN <your-license-filename>",
-  "repository": "<fill-your-repository-here>",
+  "description": "Keeps track of Magic: The Gathering cards shared between Commander decks",
+  "license": "Apache-2.0",
+  "repository": "github:AlexSchenck/commanager",
+  "scripts": {
+    "lint": "tslint -c tslint.json \"src/**/*.ts\" \"test/**/*.ts\"",
+    "test": "tsc -p tsconfig.test.json && jasmine \"tmp/test/test/*.spec.js\""
+  },
   "dependencies": {
     "@angular/animations": "~8.2.0",
     "@angular/common": "~8.2.0",
@@ -35,11 +39,13 @@
   "devDependencies": {
     "@angular/compiler-cli": "~8.2.0",
     "@ngtools/webpack": "~8.2.0",
+    "@types/jasmine": "~3.6.0",
+    "jasmine": "^3.99.0",
     "nativescript-dev-webpack": "^1.2.0",
+    "sql.js": "~1.8.0",
     "tslint": "^5.19.0",
     "tslint-eslint-rules": "^5.4.0",
     "typescript": "~3.5.3"
   },
-  "gitHead": "f28dbc60d74dd2cef4b645afd8fdd63bbb12c73e",
-  "readme": "NativeScript Application"
+  "gitHead": "f28dbc60d74dd2cef4b645afd8fdd63bbb12c73e"
 }

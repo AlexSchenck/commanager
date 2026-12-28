@@ -1,0 +1,15 @@
+{
+    "extends": "./tsconfig",
+    "compilerOptions": {
+        "outDir": "tmp/test",
+        "rootDir": ".",
+        "skipLibCheck": true
+    },
+    "include": [
+        "src/app/**/*.ts",
+        "test/**/*.ts"
+    ],
+    "exclude": [
+        "node_modules"
+    ]
+}
